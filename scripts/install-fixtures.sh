@@ -11,6 +11,7 @@ check() {
     cd "$base"
     echo '{"private":true,"type":"module"}' > package.json
     npm install --no-fund --no-audit --ignore-scripts "./$archive" "react@$1" "react-dom@$1" "@solidjs/signals@$2" happy-dom@21.0.4
+    test -s node_modules/@rajaniraiyn/react-solid-signals/skills/react-solid-signals/SKILL.md
     node --conditions=react-server server.mjs
     node compat.mjs
     if [ "$1" = 19.2 ]; then node --test resume.test.js; fi

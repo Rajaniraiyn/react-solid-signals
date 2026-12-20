@@ -1,12 +1,33 @@
 {
   "name": "@rajaniraiyn/react-solid-signals",
   "version": "0.1.0",
-  "private": true,
   "description": "React hooks for Solid signals, memos and async resources",
+  "license": "MIT",
+  "keywords": [
+    "react",
+    "solid",
+    "signals",
+    "suspense",
+    "ssr",
+    "typescript"
+  ],
+  "homepage": "https://rajaniraiyn.dev/react-solid-signals/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rajaniraiyn/react-solid-signals.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Rajaniraiyn/react-solid-signals/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "sideEffects": false,
   "files": [
-    "dist"
+    "dist",
+    "skills",
+    "LICENSE"
   ],
   "main": "./dist/index.js",
   "react-native": "./dist/index.js",
@@ -32,7 +53,8 @@
     "size": "npm run build && node scripts/size.mjs",
     "bench:memory": "npm run build && NODE_ENV=production node --expose-gc scripts/memory.mjs",
     "bench:latency": "npm run build && NODE_ENV=production node scripts/latency.mjs",
-    "demo": "npm run build && node examples/quotes/build.mjs"
+    "demo": "npm run build && node examples/quotes/build.mjs",
+    "docs": "npm run demo && typedoc src/index.ts --name \"React Solid Signals\" --out docs && node scripts/copy-demo.mjs"
   },
   "peerDependencies": {
     "@solidjs/signals": "^2.0.0",
@@ -52,6 +74,7 @@
     "happy-dom": "21.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "typedoc": "^0.28.20",
     "typescript": "^5.9.3"
   }
 }

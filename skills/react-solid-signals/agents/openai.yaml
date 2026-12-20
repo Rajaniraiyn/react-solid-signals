@@ -1,0 +1,4 @@
+interface:
+  display_name: "React Solid Signals"
+  short_description: "Use Solid signals and async resources in React"
+  default_prompt: "Use $react-solid-signals to wire a Solid resource into a React screen with Suspense and cleanup."
