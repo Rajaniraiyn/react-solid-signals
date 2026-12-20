@@ -48,9 +48,9 @@ Pass a getter to `useSignal` for read-only access. For async data, create a reso
 ## Agent skill
 
 ```sh
-bunx skills add Rajaniraiyn/react-solid-signals --skill react-solid-signals
+bunx --bun skills add Rajaniraiyn/react-solid-signals --skill react-solid-signals
 ```
 
-The skill also ships in the tarball. Run `bunx skills sync` to discover skills from installed dependencies.
+The skill also ships in the tarball. Run `bunx --bun skills sync` to discover skills from installed dependencies.
 
 [Skill instructions](https://github.com/Rajaniraiyn/react-solid-signals/blob/main/skills/react-solid-signals/SKILL.md) · [Contributing](https://github.com/Rajaniraiyn/react-solid-signals/blob/main/CONTRIBUTING.md) · [MIT](https://github.com/Rajaniraiyn/react-solid-signals/blob/main/LICENSE)
