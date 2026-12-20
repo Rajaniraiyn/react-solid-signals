@@ -10,20 +10,7 @@ Use Solid 2 signals, stores and async resources in React 18 and 19.
 
 ## Install
 
-Until the first npm release, build a tarball with Bun 1.5.0 in a clone of this repo.
-
-```sh
-bun install --frozen-lockfile
-bun pm pack --filename react-solid-signals.tgz
-```
-
-In your React app, point Bun at the tarball.
-
-```sh
-bun add ../react-solid-signals/react-solid-signals.tgz @solidjs/signals@^2
-```
-
-Alternatively, npm can build directly from GitHub with Bun 1.5.0 on your PATH.
+Until the first npm release, install from GitHub. The source build requires Bun 1.5.0 on your PATH.
 
 ```sh
 npm install git+https://github.com/Rajaniraiyn/react-solid-signals.git @solidjs/signals@^2
@@ -48,9 +35,9 @@ Pass a getter to `useSignal` for read-only access. For async data, create a reso
 ## Agent skill
 
 ```sh
-bunx --bun skills add Rajaniraiyn/react-solid-signals --skill react-solid-signals
+npx skills add Rajaniraiyn/react-solid-signals --skill react-solid-signals
 ```
 
-The skill also ships in the tarball. Run `bunx --bun skills sync` to discover skills from installed dependencies.
+The skill also ships in the tarball. Run `npx skills sync` to discover skills from installed dependencies.
 
 [Skill instructions](https://github.com/Rajaniraiyn/react-solid-signals/blob/main/skills/react-solid-signals/SKILL.md) · [Contributing](https://github.com/Rajaniraiyn/react-solid-signals/blob/main/CONTRIBUTING.md) · [MIT](https://github.com/Rajaniraiyn/react-solid-signals/blob/main/LICENSE)

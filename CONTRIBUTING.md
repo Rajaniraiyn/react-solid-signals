@@ -21,6 +21,15 @@ and repeated measurements. See [the benchmarks](PERFORMANCE.md).
 For a bug report, include a small reproduction, expected and actual behavior,
 React and Solid versions, and whether it happens during SSR, hydration or an update.
 
+## Test a local package
+
+Run `bun pm pack --filename react-solid-signals.tgz` in this repo. From a
+React app in a sibling directory, run the following command.
+
+```sh
+bun add ../react-solid-signals/react-solid-signals.tgz @solidjs/signals@^2
+```
+
 ## Releases
 
 Preview the files with `bun pm pack --dry-run`. For a future release, configure
