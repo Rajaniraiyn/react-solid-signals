@@ -1,0 +1,17 @@
+{
+  "name": "react-async-signals-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "bench": "node bench.js && node bench.js 100"
+  },
+  "dependencies": {
+    "@preact/signals-core": "1.15.0",
+    "@solidjs/signals": "2.0.6",
+    "alien-signals": "3.2.1",
+    "happy-dom": "21.0.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

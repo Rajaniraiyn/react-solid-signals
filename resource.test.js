@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createSignal, onCleanup } from "@solidjs/signals";
+import { Component, createElement as h, Suspense, act } from "react";
+import { renderToReadableStream } from "react-dom/server";
+import { Window } from "happy-dom";
+import { createResource, useResource } from "./index.js";
+
+function View({ resource }) {
+  return h("strong", null, useResource(resource));
+}
+function tree(resource) {
+  return h(Suspense, { fallback: "waiting" }, h(View, { resource }));
+}
+const tick = () => new Promise(resolve => setImmediate(resolve));
+
+test("streaming SSR isolates concurrent requests and resolves async derivations", async () => {
+  async function request(name) {
+    const gate = Promise.withResolvers();
+    const user = createResource(() => gate.promise);
+    const label = createResource(() => user.read().toUpperCase());
+    try {
+      const stream = await renderToReadableStream(tree(label));
+      gate.resolve(name);
+      await stream.allReady;
+      return await new Response(stream).text();
+    } finally {
+      label.dispose();
+      user.dispose();
+    }
+  }
+  const [a, b] = await Promise.all([request("ada"), request("grace")]);
+  assert.match(a, /<strong>ADA<\/strong>/);
+  assert.match(b, /<strong>GRACE<\/strong>/);
+});
+
+test("Suspense, stale reads, races, error boundary and disposal", async () => {
+  globalThis.window = new Window();
+  globalThis.document = window.document;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  const { createRoot } = await import("react-dom/client");
+  const element = document.createElement("div");
+  const errors = [];
+  const root = createRoot(element, { onCaughtError: error => errors.push(error.message) });
+  class Boundary extends Component {
+    state = { failed: false };
+    static getDerivedStateFromError() { return { failed: true }; }
+    render() { return this.state.failed ? "failed" : this.props.children; }
+  }
+  const [id, setId] = createSignal(0);
+  const gates = Array.from({ length: 4 }, () => Promise.withResolvers());
+  let cleanup = 0;
+  const resource = createResource(() => {
+    onCleanup(() => cleanup++);
+    return gates[id()].promise;
+  });
+  const step = fn => act(async () => { fn(); await tick(); });
+  try {
+    await step(() => root.render(h(Boundary, null, tree(resource))));
+    assert.equal(element.textContent, "waiting");
+    await step(() => gates[0].resolve("first"));
+    assert.equal(element.textContent, "first");
+    await step(() => setId(1));
+    assert.equal(element.textContent, "first");
+    await step(() => setId(2));
+    await step(() => gates[2].resolve("latest"));
+    await step(() => gates[1].resolve("obsolete"));
+    assert.equal(element.textContent, "latest");
+    await step(() => setId(3));
+    await step(() => gates[3].reject(Error("offline")));
+    assert.equal(element.textContent, "failed");
+    assert.deepEqual(errors, ["offline"]);
+  } finally {
+    await step(() => root.unmount());
+    resource.dispose();
+    resource.dispose();
+    await window.happyDOM.close();
+  }
+  assert.equal(cleanup, 4);
+});
+
+test("hydrates with a transferred snapshot then reads the live client value", async () => {
+  globalThis.window = new Window();
+  globalThis.document = window.document;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  const { hydrateRoot } = await import("react-dom/client");
+  const server = createResource(async () => "server");
+  const client = createResource(async () => "live");
+  const element = document.createElement("div");
+  const errors = [];
+  let root;
+  try {
+    const stream = await renderToReadableStream(tree(server));
+    await stream.allReady;
+    element.innerHTML = await new Response(stream).text();
+    const node = element.querySelector("strong");
+    assert.equal(node.textContent, "server");
+    const initial = JSON.parse(JSON.stringify(server.getSnapshot()));
+    function Client() {
+      return h("strong", null, useResource(client, () => initial));
+    }
+    await act(async () => {
+      root = hydrateRoot(element, h(Suspense, { fallback: "waiting" }, h(Client)), {
+        onRecoverableError: error => errors.push(error.message),
+      });
+      await tick();
+    });
+    assert.deepEqual(errors, []);
+    assert.equal(element.querySelector("strong"), node);
+    assert.equal(node.textContent, "live");
+  } finally {
+    await act(async () => root?.unmount());
+    client.dispose();
+    server.dispose();
+    await window.happyDOM.close();
+  }
+});
