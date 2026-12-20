@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { test } from "node:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { test } from "bun:test";
 import { pathToFileURL } from "node:url";
-import { build } from "esbuild";
 import { Window } from "happy-dom";
 import { act, createElement } from "react";
 
@@ -15,18 +14,18 @@ test("a tree-shaken counter contains one working Solid runtime", async () => {
   const element = document.createElement("div");
   const root = createRoot(element);
   try {
-    const { outputFiles } = await build({
-      stdin: {
-        contents: `
+    const { outputs } = await Bun.build({
+      entrypoints: ["counter.js"],
+      files: {
+        "counter.js": `
           export { createSignal, flush } from "@solidjs/signals";
           export { useSignal } from "@rajaniraiyn/react-solid-signals";
         `,
-        resolveDir: process.cwd(),
       },
-      minify: true, bundle: true, write: false, format: "esm", external: ["react"],
+      minify: true, format: "esm", external: ["react"],
     });
     const file = temp + "/counter.mjs";
-    await writeFile(file, outputFiles[0].contents);
+    await Bun.write(file, outputs[0]);
     const { createSignal, useSignal, flush } = await import(pathToFileURL(file));
     const count = createSignal(0);
     function Counter() { return useSignal(count[0]); }

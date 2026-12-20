@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "bun:test";
 import { createSignal, onCleanup } from "@solidjs/signals";
 import { Component, createElement as h, Suspense, act, useEffect } from "react";
 import { renderToReadableStream } from "react-dom/server";

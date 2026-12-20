@@ -1,5 +1,4 @@
 import { gzipSync } from "node:zlib";
-import { build } from "esbuild";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const approaches = [
@@ -17,12 +16,12 @@ for (const [name, title] of approaches) {
   const lines = counted.length;
   const chars = counted.join("\n").length;
   const selected = name === "solid";
-  const single = await build({
-    entryPoints: [`examples/quotes/${name}.js`],
-    platform: "browser", format: "esm", bundle: true, minify: true, write: false,
+  const single = await Bun.build({
+    entrypoints: [`examples/quotes/${name}.js`],
+    target: "browser", format: "esm", minify: true,
     external: ["react", "react-dom"], define: { "process.env.NODE_ENV": '"production"' },
   });
-  const bytes = gzipSync(single.outputFiles[0].contents, { level: 9 }).length;
+  const bytes = gzipSync(new Uint8Array(await single.outputs[0].arrayBuffer()), { level: 9 }).length;
   console.log(title, lines, "lines,", chars, "characters,", bytes, "bytes gzip");
   cards.push(`<section id="${name}"><h2>${title}</h2>
     <div class="result" aria-live="polite"></div>
@@ -32,15 +31,16 @@ for (const [name, title] of approaches) {
   tabs.push(`<button data-source="${name}" aria-pressed="${selected}">${title}</button>`);
   sources.push(`<pre id="source-${name}" ${selected ? "" : "hidden"}><code>${escape(code)}</code></pre>`);
 }
-const { outputFiles } = await build({
-  entryPoints: ["examples/quotes/demo.jsx"], jsx: "automatic", bundle: true,
-  platform: "browser", write: false, minify: true, legalComments: "inline",
+const { outputs } = await Bun.build({
+  entrypoints: ["examples/quotes/demo.jsx"], format: "iife",
+  target: "browser", minify: true,
   define: { "process.env.NODE_ENV": '"production"' },
 });
+const script = await outputs[0].text();
 const html = (await read("index.html"))
   .replace("<!--cards-->", () => cards.join(""))
   .replace("<!--tabs-->", () => tabs.join(""))
   .replace("<!--sources-->", () => sources.join(""))
-  .replace("<!--bundle-->", () => "<script>" + outputFiles[0].text.replace(/<\/script/gi, "<\\/script") + "</script>");
+  .replace("<!--bundle-->", () => "<script>" + script.replace(/<\/script/gi, "<\\/script") + "</script>");
 await mkdir("artifacts", { recursive: true });
 await writeFile("artifacts/quotes.html", html);

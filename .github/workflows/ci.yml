@@ -11,17 +11,16 @@ jobs:
         target: [integration, compat]
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+          bun-version: "1.5.0"
+      - run: bun install --frozen-lockfile
       - if: matrix.target == 'integration'
         run: |
-          npm test
-          npm run test:types
-          node scripts/size.mjs
-          node examples/quotes/build.mjs
-          node --conditions=development --test test/*.test.js
+          bun run test
+          bun run test:types
+          bun scripts/size.mjs
+          bun examples/quotes/build.mjs
+          bun --conditions=development test --isolate ./test
       - if: matrix.target != 'integration'
-        run: npm run test:${{ matrix.target }}
+        run: bun run test:${{ matrix.target }}

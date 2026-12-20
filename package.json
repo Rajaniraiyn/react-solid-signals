@@ -43,18 +43,18 @@
     }
   },
   "scripts": {
-    "build": "tsc --emitDeclarationOnly && esbuild src/*.ts --format=esm --target=es2020 --minify-syntax --minify-whitespace --outdir=dist",
-    "test": "npm run build && node --test test/*.test.js",
-    "bench": "node bench.js && node bench.js 100",
+    "build": "bunx --bun tsc --emitDeclarationOnly && bun build src/*.ts --no-bundle --format=esm --minify-syntax --minify-whitespace --outdir=dist",
+    "test": "bun run build && bun test --isolate ./test",
+    "bench": "bun bench.js && bun bench.js 100",
     "test:compat": "sh scripts/install-fixtures.sh",
-    "test:types": "tsc --noEmit --target es2020 --module nodenext --skipLibCheck --strict test/types.ts",
-    "bench:react": "npm run build && NODE_ENV=production node react-bench.js",
-    "size": "npm run build && node scripts/size.mjs",
-    "bench:memory": "npm run build && NODE_ENV=production node --expose-gc scripts/memory.mjs",
-    "bench:latency": "npm run build && NODE_ENV=production node scripts/latency.mjs",
-    "demo": "npm run build && node examples/quotes/build.mjs",
-    "docs": "npm run demo && typedoc src/index.ts --name \"React Solid Signals\" --out docs && node scripts/copy-demo.mjs",
-    "prepare": "npm run build"
+    "test:types": "bunx --bun tsc --noEmit --target es2020 --module nodenext --skipLibCheck --strict test/types.ts",
+    "bench:react": "bun run build && NODE_ENV=production bun react-bench.js",
+    "size": "bun run build && bun scripts/size.mjs",
+    "bench:memory": "bun run build && NODE_ENV=production bun scripts/memory.mjs",
+    "bench:latency": "bun run build && NODE_ENV=production bun scripts/latency.mjs",
+    "demo": "bun run build && bun examples/quotes/build.mjs",
+    "docs": "bun run demo && bunx --bun typedoc src/index.ts --name \"React Solid Signals\" --out docs && bun scripts/copy-demo.mjs",
+    "prepare": "bun run build"
   },
   "peerDependencies": {
     "@solidjs/signals": "^2.0.0",
@@ -70,7 +70,6 @@
     "@types/react": "^19",
     "@types/use-sync-external-store": "^1",
     "alien-signals": "3.2.1",
-    "esbuild": "^0.28.2",
     "happy-dom": "21.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -81,5 +80,6 @@
     "typedoc": {
       "minimatch": "^11.0.8"
     }
-  }
+  },
+  "packageManager": "bun@1.5.0"
 }

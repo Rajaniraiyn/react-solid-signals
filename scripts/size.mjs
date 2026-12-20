@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
-import { build } from "esbuild";
 
 const pkg = "@rajaniraiyn/react-solid-signals";
 const solid = "@solidjs/signals";
@@ -22,10 +21,10 @@ for (const [name, [source, symbols]] of Object.entries(targets)) {
   const exports = symbols === "*" ? "*" : "{ " + symbols + " }";
   let contents = `export ${exports} from "${source}";`;
   if (name === "counter") contents += `export { createSignal } from "${solid}";`;
-  const result = await build({
-    stdin: { contents, resolveDir: process.cwd() },
-    bundle: true, minify: true, write: false, metafile: true, format: "esm",
-    platform: "browser", external: ["react"], define: { "process.env.NODE_ENV": '"production"' },
+  const result = await Bun.build({
+    entrypoints: ["consumer.js"], files: { "consumer.js": contents },
+    minify: true, metafile: true, format: "esm",
+    target: "browser", external: ["react"], define: { "process.env.NODE_ENV": '"production"' },
   });
   const [output] = Object.values(result.metafile.outputs);
   const inputs = Object.keys(output.inputs).filter(path => output.inputs[path].bytesInOutput > 0);
@@ -38,7 +37,7 @@ for (const [name, [source, symbols]] of Object.entries(targets)) {
   if (["signal", "counter", "value"].includes(name)) {
     assert.ok(!kept("dist/resource.js") && !kept("/store/"), name);
   }
-  const file = result.outputFiles[0].contents;
+  const file = new Uint8Array(await result.outputs[0].arrayBuffer());
   console.log(name.padEnd(18), file.length, "minified,", gzipSync(file, { level: 9 }).length, "gzip");
   if (process.env.DETAILS) console.log(inputs);
 }

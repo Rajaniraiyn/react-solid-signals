@@ -1,4 +1,4 @@
-// Run in a separate process with exposed GC. Keep the sources alive across
+// Run in a separate process with explicit GC. Keep the sources alive across
 // teardown so an unused WeakMap entry cannot disappear with its key.
 import assert from "node:assert/strict";
 import { createSignal, flush } from "@solidjs/signals";
@@ -7,8 +7,8 @@ import { subscribeTo } from "../dist/signal.js";
 const count = 20_000;
 const sources = Array.from({ length: count }, () => createSignal(0));
 function used() {
-  global.gc();
-  global.gc();
+  Bun.gc(true);
+  Bun.gc(true);
   return process.memoryUsage().heapUsed;
 }
 

@@ -1,12 +1,16 @@
 # React Solid Signals
 
+[![CI](https://img.shields.io/github/actions/workflow/status/Rajaniraiyn/react-solid-signals/ci.yml?branch=main&label=CI)](https://github.com/Rajaniraiyn/react-solid-signals/actions/workflows/ci.yml)
+[![npm status](https://img.shields.io/badge/npm-unpublished-lightgrey)](#install)
+[![License](https://img.shields.io/github/license/Rajaniraiyn/react-solid-signals)](https://github.com/Rajaniraiyn/react-solid-signals/blob/main/LICENSE)
+
 Use Solid 2 signals, stores and async resources in React 18 and 19.
 
 [API](https://rajaniraiyn.dev/react-solid-signals/) · [Guide](https://github.com/Rajaniraiyn/react-solid-signals/blob/main/GUIDE.md) · [Live comparison](https://rajaniraiyn.dev/react-solid-signals/quotes/) · [Benchmarks](https://github.com/Rajaniraiyn/react-solid-signals/blob/main/PERFORMANCE.md)
 
 ## Install
 
-Until the first npm release, install from GitHub in your React app. Use Node.js 22.12+ and allow npm to run the build during installation.
+Until the first npm release, install from GitHub in your React app. The Git install builds from source and requires Bun 1.5.0 on your PATH.
 
 ```sh
 npm install git+https://github.com/Rajaniraiyn/react-solid-signals.git @solidjs/signals@^2

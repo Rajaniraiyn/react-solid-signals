@@ -2,17 +2,17 @@
 
 ## Verification
 
-Use Node 22.12+ and npm. Tests use Happy DOM and Node streams.
+Use Bun 1.5.0. Tests use Happy DOM and Node streams.
 
-- `npm test` builds the package and runs integration tests.
-- `npm run test:types` checks inference, including async iterables and setters.
-- `npm run test:compat` tests packed installs at React 18.0, 19.0, 19.2 and
+- `bun run test` builds the package and runs integration tests.
+- `bun run test:types` checks inference, including async iterables and setters.
+- `bun run test:compat` tests packed installs at React 18.0, 19.0, 19.2 and
   the latest 19.x, covering the Solid 2 minimum and latest compatible runtime.
-- `npm run bench` compares standalone reactive graphs.
-- `npm run bench:react` compares forced React commits under production builds.
-- `npm run bench:latency` measures scripted clicks through React layout effects.
-- `npm run bench:memory` samples the Node heap with 20,000 live signals.
-- `npm run size` checks production ESM tree shaking. Set `DETAILS=1` to list
+- `bun run bench` compares standalone reactive graphs.
+- `bun run bench:react` compares forced React commits under production builds.
+- `bun run bench:latency` measures scripted clicks through React layout effects.
+- `bun run bench:memory` samples the Bun heap with 20,000 live signals.
+- `bun run size` checks production ESM tree shaking. Set `DETAILS=1` to list
   the modules included in each consumer bundle.
 
 ## Bundle size
@@ -24,13 +24,13 @@ Creating a resource or signal in the same client bundle adds that runtime.
 
 | Consumer imports | Gzipped bytes |
 | --- | ---: |
-| Solid `createSignal` alone | 9,968 |
-| Solid `createSignal` plus `useSignal` | 11,017 |
-| `useResourceState` alone | 136 |
-| `useResource` alone | 255 |
-| All package exports | 12,262 |
+| Solid `createSignal` alone | 10,183 |
+| Solid `createSignal` plus `useSignal` | 11,198 |
+| `useResourceState` alone | 137 |
+| `useResource` alone | 254 |
+| All package exports | 11,767 |
 
-Measured with esbuild 0.28.2, React external, Solid Signals 2.0.6 bundled and
+Measured with Bun 1.5.0, React external, Solid Signals 2.0.6 bundled and
 gzip level 9. The Solid scheduler, async handling and graph machinery are
 shared by several primitives. Importing one primitive still brings in those
 dependencies. The size check also verifies that synchronous readers exclude

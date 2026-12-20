@@ -1,16 +1,16 @@
 # Contributing
 
-Use Node.js 22.12+ and npm. CI runs Node 24.
+Use Bun 1.5.0, the same version as CI.
 
 ```sh
-npm ci
-npm test
-npm run test:types
-npm run test:compat
-npm run size
+bun install --frozen-lockfile
+bun run test
+bun run test:types
+bun run test:compat
+bun run size
 ```
 
-Run `npm run docs` to build the API reference and the offline example. Open
+Run `bun run docs` to build the API reference and the offline example. Open
 `docs/index.html` or `docs/quotes/index.html`.
 
 Keep changes focused. Add a regression test for observable behavior and update
@@ -23,7 +23,7 @@ React and Solid versions, and whether it happens during SSR, hydration or an upd
 
 ## Releases
 
-Preview the files with `npm pack --dry-run`. For a future release, configure
+Preview the files with `bun pm pack --dry-run`. For a future release, configure
 npm trusted publishing for `Rajaniraiyn/react-solid-signals` and the workflow
 `release.yml`, with permission to stage packages. A matching `vX.Y.Z` tag
 runs checks and stages the tarball for npm approval. Pushing to main only

@@ -4,7 +4,7 @@ A customer edits a USD amount while waiting for an exchange rate. They switch
 currencies twice, the first request finishes last, and a later request fails.
 Which parts of this workflow do you have to coordinate by hand?
 
-Run `npm ci` and `npm run demo` from the repository root. Open
+Run `bun install --frozen-lockfile` and `bun run demo` from the repository root. Open
 `artifacts/quotes.html` in a browser. The file includes the production React
 build, all four implementations, simulated rates and the source tabs.
 It works offline. The demo uses React 19 for the `use` example.
@@ -35,10 +35,10 @@ async function load(currency, signal) {
 
 | Implementation | Lines | Characters | React commits | Requests | Gzip bytes |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [React effects](react.js) | 23 | 720 | 10 | 5 | 261 |
-| [React 19 use + transition](react19.js) | 20 | 689 | 6 | 5 | 266 |
-| [React Solid Signals](solid.js) | 16 | 677 | 6 | 5 | 11,769 |
-| [TanStack Query](query.js) | 20 | 654 | 9 | 5 | 10,106 |
+| [React effects](react.js) | 23 | 720 | 10 | 5 | 266 |
+| [React 19 use + transition](react19.js) | 20 | 689 | 6 | 5 | 269 |
+| [React Solid Signals](solid.js) | 16 | 677 | 6 | 5 | 11,948 |
+| [TanStack Query](query.js) | 20 | 654 | 9 | 5 | 10,065 |
 
 The build counts imports, setup, error handling and disposal in each source
 file. Blank and comment-only lines are excluded. Character counts include
@@ -55,7 +55,7 @@ sequence, editing one digit at a time or revisiting a cached currency can
 change them.
 
 The build bundles each implementation separately as browser ESM with
-esbuild, minifies it and measures gzip level 9. React and React DOM are
+Bun 1.5.0, minifies it and measures gzip level 9. React and React DOM are
 external. The Solid and Query numbers include their respective runtimes.
 An app already using those dependencies can share them. For an isolated
 converter in a React 19 app, the built-in approach has a clear size advantage.

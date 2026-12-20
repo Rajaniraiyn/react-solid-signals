@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "bun:test";
 import { createElement as h, Suspense } from "react";
-import { prerender } from "react-dom/static";
-import { resume } from "react-dom/server";
+import { prerender } from "react-dom/static.browser";
+import { resume } from "react-dom/server.browser";
 import { createResource, useResource } from "@rajaniraiyn/react-solid-signals";
 
 function Page({ resource }) {

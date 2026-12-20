@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "bun:test";
 import { Window } from "happy-dom";
 import { act, createElement, Suspense, useLayoutEffect } from "react";
 import { createCheckout } from "../examples/quotes/checkout.js";

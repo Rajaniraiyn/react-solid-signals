@@ -61,7 +61,7 @@ try {
 }
 
 async function testStream() {
-  const { renderToString, renderToPipeableStream } = await import("react-dom/server");
+  const { renderToString, renderToPipeableStream } = await import("react-dom/server.node");
   const { PassThrough } = await import("node:stream");
   const { text } = await import("node:stream/consumers");
   const gate = Promise.withResolvers();
