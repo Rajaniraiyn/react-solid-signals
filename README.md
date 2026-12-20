@@ -6,10 +6,10 @@ Use Solid 2 signals, stores and async resources in React 18 and 19.
 
 ## Install
 
-Until the first npm release, run `npm ci && npm pack` in this repo. In your React app, install the resulting tarball alongside Solid Signals.
+Until the first npm release, install from GitHub in your React app. Use Node.js 22.12+ and allow npm to run the build during installation.
 
 ```sh
-npm install ./rajaniraiyn-react-solid-signals-0.1.0.tgz @solidjs/signals@^2
+npm install git+https://github.com/Rajaniraiyn/react-solid-signals.git @solidjs/signals@^2
 ```
 
 ## Use a signal
