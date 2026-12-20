@@ -31,7 +31,8 @@
     "bench:react": "npm run build && NODE_ENV=production node react-bench.js",
     "size": "npm run build && node scripts/size.mjs",
     "bench:memory": "npm run build && NODE_ENV=production node --expose-gc scripts/memory.mjs",
-    "bench:latency": "npm run build && NODE_ENV=production node scripts/latency.mjs"
+    "bench:latency": "npm run build && NODE_ENV=production node scripts/latency.mjs",
+    "demo": "npm run build && node examples/quotes/build.mjs"
   },
   "peerDependencies": {
     "@solidjs/signals": "^2.0.0",
@@ -43,6 +44,7 @@
   "devDependencies": {
     "@preact/signals-core": "1.15.0",
     "@solidjs/signals": "2.0.6",
+    "@tanstack/react-query": "^5.108.9",
     "@types/react": "^19",
     "@types/use-sync-external-store": "^1",
     "alien-signals": "3.2.1",

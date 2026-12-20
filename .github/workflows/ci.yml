@@ -21,6 +21,7 @@ jobs:
           npm test
           npm run test:types
           node scripts/size.mjs
+          node examples/quotes/build.mjs
           node --conditions=development --test test/*.test.js
       - if: matrix.target != 'integration'
         run: npm run test:${{ matrix.target }}

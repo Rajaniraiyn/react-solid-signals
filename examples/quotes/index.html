@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One quote, four implementations · React Solid Signals</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f1;color:#152e30;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1120px,94%);margin:40px auto}
+header{display:flex;justify-content:space-between;align-items:center;color:#346663;font:600 12px monospace;text-transform:uppercase;letter-spacing:1.5px}
+h1{font:500 clamp(36px,5vw,60px)/1.08 Georgia,serif;letter-spacing:-.035em;margin:22px 0 12px}
+p{margin:8px 0 22px;color:#496060}
+#controls,nav,.buttons{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+#controls{gap:15px;margin-top:26px}
+label{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
+input,button{font:600 14px system-ui;color:inherit;border:1px solid #cad6d3;background:white;padding:10px 14px;border-radius:8px}
+input{width:112px}button{cursor:pointer}
+button:hover{border-color:#225b57}button[aria-pressed=true],#race{background:#185b55;color:white;border-color:#185b55}
+#retry:enabled{background:#ffcf89;border-color:#ffcf89}
+button:disabled{opacity:.52;cursor:default}
+#status{padding:12px 0;color:#205750;min-height:49px;font-size:14px}
+article{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+section{background:white;border:1px solid #d9e2dd;border-radius:14px;padding:16px}
+h2{font-size:18px;letter-spacing:-.02em;margin:0}
+.result{display:flex;flex-direction:column;margin:17px 0;font-variant-numeric:tabular-nums}
+strong{font-size:clamp(18px,1.9vw,24px);letter-spacing:-.04em;overflow-wrap:anywhere}
+span,footer,dt,aside{font-size:13px;color:#536c6a}
+dl{display:flex;gap:9%;border-top:1px solid #e2e8e4;padding-top:14px;margin-bottom:10px}
+dt{text-transform:capitalize}dd{margin:0;font-size:22px;font-weight:600}
+aside{margin:12px 0 16px}details{margin-bottom:24px;max-width:76ch}summary{cursor:pointer;font-weight:600}details p{font-size:15px;margin-bottom:10px}
+nav{margin:16px 0 8px}
+pre{overflow:auto;padding:20px;border-radius:12px;font:14px/1.6 monospace;background:#102c2d;color:#dbf5e5;margin-top:12px}
+@media(max-width:1080px){article{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){article{grid-template-columns:1fr}section{padding:14px}.result{margin:8px 0}dl{margin:5px 0;gap:20px}dl div{display:flex;align-items:center;gap:6px}dd{font-size:16px}main{margin:20px auto}button{padding:9px}header{font-size:10px}strong{font-size:24px}}
+</style>
+<main>
+<header>React Solid Signals <button onclick="location.reload()">Reset demo</button></header>
+<h1>One quote, four implementations</h1>
+<p>Change a currency to request a quote. Change the amount to reuse it. All rates are simulated.</p>
+<div id="controls">
+<label>USD <input id="amount" disabled step="any" type="number" min="0" max="999999" value="100"></label>
+<div class="buttons">
+<button data-currency="EUR" aria-pressed="true">EUR</button>
+<button data-currency="GBP">GBP</button><button data-currency="JPY">JPY</button>
+<button data-currency="INR">INR</button>
+</div>
+<div class="buttons"><button id="race">Race two requests</button>
+<button id="fail">Force error</button><button id="retry" disabled>Retry</button></div>
+</div>
+<div id="status" role="status"></div>
+<article><!--cards--></article>
+<aside>Aborted counts cancellation signals sent before a reply. Commits include the first render, control changes and results. Fewer commits alone do not establish lower latency.</aside>
+<details><summary>Why do commit counts differ?</summary>
+<p>React effects and TanStack Query store the currency in component state. The card commits a new selection before the next result arrives. React 19 keeps the previous screen visible during a transition. With Solid the currency changes outside React, and only a new quote or failure updates the card.</p>
+<p>TanStack Query can also show a cached quote when you revisit a currency. The other three keep only the last result. To compare a fresh sequence, reset the demo first.</p></details>
+<h2>Compare the running code</h2>
+<nav><!--tabs--></nav>
+<!--sources-->
+<aside>Counts include imports, setup and cleanup. They exclude the shared UI, mock transport, blank lines and comment-only lines. Characters include indentation and line breaks. Gzip sizes measure each implementation bundled separately with its dependencies and React external.</aside>
+</main>
+<!--bundle-->
+</html>

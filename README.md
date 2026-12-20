@@ -6,6 +6,14 @@ This is a private development package. Use `npm ci && npm test` locally.
 For an app, install a local tarball from `npm pack` alongside React 18 or 19 and
 `@solidjs/signals@^2.0.0`. Keep a single copy of each peer in the app.
 
+## Compare async state management
+
+Run `npm run demo` after `npm ci` and open `artifacts/quotes.html`.
+[One quote, four implementations](examples/quotes/README.md) compares
+React effects, React 19 `use`, React Solid Signals and TanStack Query.
+Make a late response race a newer request, retry a failed quote and compare
+the actual code and commit counts in each card.
+
 ## Synchronous values
 
 ```tsx
