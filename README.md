@@ -132,31 +132,8 @@ Solid scheduling and React transitions remain independent. Use React's
 No request cache or framework data transport is installed. Use an app or
 framework owner to share resources and pass serializable data to client components.
 
-## Verification
+## Performance and verification
 
-Use Node 22.12+ and npm. Tests use Happy DOM and Node streams.
-
-- `npm test` builds the package and runs integration tests.
-- `npm run test:types` checks inference, including async iterables and setters.
-- `npm run test:compat` tests packed installs at React 18.0, 19.0, 19.2 and
-  the latest 19.x, covering the Solid 2 minimum and latest compatible runtime.
-- `npm run bench` compares standalone reactive graphs.
-- `npm run bench:react` compares forced React commits under production builds.
-
-## Performance
-
-Three local production runs on React 19.3.1 and Node 26.15.1 gave these
-ranges of median commits per second. These measurements are specific to a
-simulated DOM and exclude startup and network latency.
-
-| Workload | React state | Solid signals |
-| --- | ---: | ---: |
-| Counter, one write | 255–285k | 135–148k |
-| Counter, 100 writes per commit | 65–71k | 84–94k |
-| Update one of 100 rows | 25–27k parent state with memoized rows, 47–48k local row state | 39–41k |
-
-For local isolated updates, React state was fastest. Signals helped when
-batching many writes or avoiding parent list reconciliation. The counter
-runs 2,000 forced commits per sample. The list runs 500 and checks the
-render count and every final cell. Both benchmarks alternate order and
-report the median of nine samples after warmup.
+Run `npm test` for integration tests, `npm run test:compat` for packed installs
+and `npm run size` to inspect individual imports. See `PERFORMANCE.md` in the
+source repository for benchmark workloads, tree shaking and measurements.

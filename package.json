@@ -22,13 +22,16 @@
     }
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc --emitDeclarationOnly && esbuild src/*.ts --format=esm --target=es2020 --minify-syntax --minify-whitespace --outdir=dist",
     "test": "npm run build && node --test test/*.test.js",
     "bench": "node bench.js && node bench.js 100",
     "prepack": "npm run build",
     "test:compat": "sh scripts/install-fixtures.sh",
     "test:types": "tsc --noEmit --target es2020 --module nodenext --skipLibCheck --strict test/types.ts",
-    "bench:react": "npm run build && NODE_ENV=production node react-bench.js"
+    "bench:react": "npm run build && NODE_ENV=production node react-bench.js",
+    "size": "npm run build && node scripts/size.mjs",
+    "bench:memory": "npm run build && NODE_ENV=production node --expose-gc scripts/memory.mjs",
+    "bench:latency": "npm run build && NODE_ENV=production node scripts/latency.mjs"
   },
   "peerDependencies": {
     "@solidjs/signals": "^2.0.0",
@@ -43,6 +46,7 @@
     "@types/react": "^19",
     "@types/use-sync-external-store": "^1",
     "alien-signals": "3.2.1",
+    "esbuild": "^0.28.2",
     "happy-dom": "21.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
