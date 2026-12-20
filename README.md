@@ -1,23 +1,23 @@
-# react-async-signals
+# React Solid Signals
 
 React hooks for [Solid 2 signals](https://github.com/solidjs/solid/tree/main/packages/signals).
 Bring an existing signal, memo or async computation to React and React Native.
 This is a private development package. Use `npm ci && npm test` locally.
-For an app, install a local tarball from `npm pack` alongside React and
-`@solidjs/signals@^2.0.6`. Keep a single copy of each peer in the app.
+For an app, install a local tarball from `npm pack` alongside React 18 or 19 and
+`@solidjs/signals@^2.0.0`. Keep a single copy of each peer in the app.
 
 ## Synchronous values
 
 ```tsx
 import { createSignal, createMemo } from "@solidjs/signals";
-import { useSignal, useSignalValue } from "react-async-signals";
+import { useSignal } from "@rajaniraiyn/react-solid-signals";
 
 const count = createSignal(0);
 const doubled = createMemo(() => count[0]() * 2);
 
 function Counter() {
   const [n, set] = useSignal(count);
-  const twice = useSignalValue(doubled);
+  const twice = useSignal(doubled);
   return <button onClick={() => set(v => v + 1)}>{n} × 2 = {twice}</button>;
 }
 ```
@@ -28,13 +28,34 @@ value. Use Solid's `flush()` when an imperative integration requires it.
 To publish React props to an existing Solid signal, call its setter from an
 effect with the prop in the dependency list. Avoid writing during render.
 
-- `useSignalValue(read, getServerSnapshot?)` subscribes to a synchronous accessor.
+- `useSignal(read, getServerSnapshot?)` reads a synchronous accessor or memo.
+  `useSignalValue` is the explicit read-only spelling.
   Share its identity to reuse one Solid effect across mounted components.
   Return immutable snapshots that stay referentially stable until data changes.
 - `useSignal(tuple, getServerSnapshot?)` reads and writes a Solid signal.
 - `useSignalSelector(read, select, equal?, getServerSnapshot?)` compares selected
   results using React's default equality or the supplied comparator. Read other
   reactive dependencies in a Solid memo, since the selector only observes its source.
+
+### Solid stores
+
+A stable accessor tracks the specific store properties it reads. The subscription
+follows branches when a dependency changes.
+
+```tsx
+import { createStore } from "@solidjs/signals";
+import { useSignal } from "@rajaniraiyn/react-solid-signals";
+
+const [profile, update] = createStore({ name: "Ada", visits: 0 });
+const readName = () => profile.name;
+
+function Name() {
+  return <span>{useSignal(readName)}</span>;
+}
+
+// Updating visits leaves Name alone.
+update(draft => { draft.visits++; });
+```
 
 ## Asynchronous values
 
@@ -44,7 +65,7 @@ A suspended component can be discarded before an effect runs.
 ```tsx
 import { Suspense } from "react";
 import { createSignal, onCleanup, refresh } from "@solidjs/signals";
-import { createResource, useResource } from "react-async-signals";
+import { createResource, useResource } from "@rajaniraiyn/react-solid-signals";
 
 function createRoute(initialId: number) {
   const [id, setId] = createSignal(initialId);
@@ -87,26 +108,29 @@ function Page({ route }: { route: ReturnType<typeof createRoute> }) {
 
 ## Rendering environments
 
-| Environment | Scope tested |
-| --- | --- |
-| React 16.8.0 and 17.0.2 | Client rendering, external-store shim and Suspense |
-| React 18.0.0, 18.3.1 and 19.3.1 | Client rendering, streaming SSR and hydration |
-| React Native 0.89.1 | Android Metro bundle and Hermes bytecode compilation on Linux |
+The client entry uses React 18 and 19's native
+[`useSyncExternalStore`](https://react.dev/reference/react/useSyncExternalStore).
+It imports no DOM renderer. See [the React Native example](scripts/app.js).
+Solid scheduling and React transitions remain independent. Use React's
+`useDeferredValue` for expensive presentation work.
 
-The hooks import no DOM renderer. See [the React Native counter](scripts/app.js).
-The root entry is a client module. Server code can import `createResource`
-from `react-async-signals/resource` without loading React. Use a separate owner
-for every server request and dispose it after the stream completes or aborts.
-Transfer serializable success snapshots, never live resources. When the client
-can already have newer data, pass a stable getter returning the transferred
-snapshot during hydration. See [the hydration test](test/resource.test.js).
-React 19's suspending hook waits for the client resource's first settlement.
-Use `useResourceState` for explicit loading UI.
+- **SSR** — In server-only modules import `createResource` from
+  `@rajaniraiyn/react-solid-signals/resource`. Create a separate owner for each
+  request and dispose it after streaming completes or aborts. For
+  `renderToString`, await `resource.ready` before rendering. The promise settles
+  on success, failure or disposal. Inspect `getSnapshot()` for the result.
+- **Hydration** — Transfer a serializable success snapshot across the boundary.
+  Provide a stable getter as the second argument to `useResource`. The component
+  can hydrate with the server value while the live client request is pending.
+  See [the hydration test](test/resource.test.js).
+- **Prerender and resume** — For React 19.2+, persist React's postponed state
+  and recreate the same component tree with a fresh request owner at resume
+  time. See [the test](test/resume.test.js) and [React's resume documentation](https://react.dev/reference/react-dom/server/resume).
+- **Activity and Strict Mode** — React owns subscriptions. The last unmount
+  disposes the shared Solid effect. The async resource has its own lifetime.
 
-The integration uses [useSyncExternalStore](https://react.dev/reference/react/useSyncExternalStore)
-on React 18+ and its shim on older clients. Solid scheduling and React transitions
-remain independent. For expensive UI, defer the value with React's
-`useDeferredValue`. There is no automatic request cache or framework data transport.
+No request cache or framework data transport is installed. Use an app or
+framework owner to share resources and pass serializable data to client components.
 
 ## Verification
 
@@ -114,20 +138,25 @@ Use Node 22.12+ and npm. Tests use Happy DOM and Node streams.
 
 - `npm test` builds the package and runs integration tests.
 - `npm run test:types` checks inference, including async iterables and setters.
-- `npm run test:compat` installs the packed package in isolated React projects.
-- `npm run test:native` builds the packed Android example on Linux x64.
+- `npm run test:compat` tests packed installs at React 18.0, 19.0, 19.2 and
+  the latest 19.x, covering the Solid 2 minimum and latest compatible runtime.
 - `npm run bench` compares standalone reactive graphs.
 - `npm run bench:react` compares forced React commits under production builds.
 
-In three local runs using React 19.3.1 and Node 26.15.1, the production
-counter benchmark gave these ranges of median commits per second.
+## Performance
 
-| Writes per commit | React useState | useSignal |
+Three local production runs on React 19.3.1 and Node 26.15.1 gave these
+ranges of median commits per second. These measurements are specific to a
+simulated DOM and exclude startup and network latency.
+
+| Workload | React state | Solid signals |
 | --- | ---: | ---: |
-| 1 | 759–772k | 369–391k |
-| 100 | 173–176k | 227–229k |
+| Counter, one write | 255–285k | 135–148k |
+| Counter, 100 writes per commit | 65–71k | 84–94k |
+| Update one of 100 rows | 25–27k parent state with memoized rows, 47–48k local row state | 39–41k |
 
-Each sample performs 2,000 forced commits and checks the final DOM text.
-The benchmark alternates the order, discards four warmups and takes the median
-of nine samples. It measures synchronous work in a simulated DOM. It does
-not measure user-visible latency, async throughput or device performance.
+For local isolated updates, React state was fastest. Signals helped when
+batching many writes or avoiding parent list reconciliation. The counter
+runs 2,000 forced commits per sample. The list runs 500 and checks the
+render count and every final cell. Both benchmarks alternate order and
+report the median of nine samples after warmup.

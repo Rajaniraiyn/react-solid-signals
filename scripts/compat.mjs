@@ -7,17 +7,12 @@ globalThis.cancelAnimationFrame = window.cancelAnimationFrame.bind(window);
 
 const { default: React } = await import("react");
 const { createElement: h, Suspense, version } = React;
-const major = parseInt(version);
-// Older React schedulers keep Node alive with a browser MessageChannel.
-if (major < 18) globalThis.MessageChannel = undefined;
 const { createSignal, flush } = await import("@solidjs/signals");
 const { useSignal, useSignalSelector, useResource, createResource, useResourceState } =
-  await import("react-async-signals");
+  await import("@rajaniraiyn/react-solid-signals");
 const container = document.createElement("div");
-const dom = (await import("react-dom")).default;
-const root = major >= 18
-  ? (await import("react-dom/client")).createRoot(container)
-  : { render: el => dom.render(el, container), unmount: () => dom.unmountComponentAtNode(container) };
+const { createRoot } = await import("react-dom/client");
+const root = createRoot(container);
 const source = createSignal({ n: 0, other: 0 });
 let update;
 let renders = 0;
@@ -57,7 +52,7 @@ try {
   await expectText("pending...");
   gate.resolve("done");
   await expectText("successdone");
-  if (major >= 18) await testStream();
+  await testStream();
   console.log("Passed", version);
 } finally {
   root.unmount();
@@ -66,12 +61,21 @@ try {
 }
 
 async function testStream() {
-  const { renderToPipeableStream } = await import("react-dom/server");
+  const { renderToString, renderToPipeableStream } = await import("react-dom/server");
   const { PassThrough } = await import("node:stream");
   const { text } = await import("node:stream/consumers");
   const gate = Promise.withResolvers();
   const data = createResource(() => gate.promise);
   const output = new PassThrough();
+  const loaded = createResource(async () => "ready");
+  await loaded.ready;
+  try {
+    const content = renderToString(h(Suspense, { fallback: "waiting" }, h(() => useResource(loaded))));
+    assert.match(content, /ready/);
+    assert.doesNotMatch(content, /waiting|<template/);
+  } finally {
+    loaded.dispose();
+  }
   function Message() { return h("b", null, useResource(data)); }
   try {
     const stream = renderToPipeableStream(

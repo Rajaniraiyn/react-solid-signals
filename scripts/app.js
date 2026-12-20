@@ -1,7 +1,7 @@
 import React from "react";
 import { AppRegistry, Text } from "react-native";
 import { createSignal } from "@solidjs/signals";
-import { createResource, useSignal, useResource } from "react-async-signals";
+import { createResource, useSignal, useResource } from "@rajaniraiyn/react-solid-signals";
 
 const count = createSignal(0);
 const label = createResource(async () => String(count[0]()));

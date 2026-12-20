@@ -1,8 +1,8 @@
 {
-  "name": "react-async-signals",
+  "name": "@rajaniraiyn/react-solid-signals",
   "version": "0.1.0",
   "private": true,
-  "description": "React subscriptions and Suspense for Solid's async signals",
+  "description": "React hooks for Solid signals, memos and async resources",
   "type": "module",
   "sideEffects": false,
   "files": [
@@ -27,13 +27,12 @@
     "bench": "node bench.js && node bench.js 100",
     "prepack": "npm run build",
     "test:compat": "sh scripts/install-fixtures.sh",
-    "test:native": "sh scripts/install-fixtures.sh native",
     "test:types": "tsc --noEmit --target es2020 --module nodenext --skipLibCheck --strict test/types.ts",
     "bench:react": "npm run build && NODE_ENV=production node react-bench.js"
   },
   "peerDependencies": {
-    "@solidjs/signals": "^2.0.6",
-    "react": ">=16.8.0"
+    "@solidjs/signals": "^2.0.0",
+    "react": "^18.0.0 || ^19.0.0"
   },
   "dependencies": {
     "use-sync-external-store": "^1.7.0"

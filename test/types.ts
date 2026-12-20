@@ -1,5 +1,5 @@
 import { createSignal, createMemo, refresh } from "@solidjs/signals";
-import { useSignal, useSignalValue, useSignalSelector, createResource, useResource, useResourceState } from "react-async-signals";
+import { useSignal, useSignalValue, useSignalSelector, createResource, useResource, useResourceState } from "@rajaniraiyn/react-solid-signals";
 const state = createSignal({ id: 1 });
 const [value, set] = useSignal(state);
 set(prev => ({ id: prev.id + value.id }));
@@ -14,3 +14,5 @@ if (result.status === "success") result.value.name.toUpperCase();
 const refreshed: Promise<{name: string}> = refresh(resource.read);
 const stream = createResource(async function* () { yield 42; });
 const next: number = useResource(stream);
+const id: number = useSignal(createMemo(() => state[0]().id));
+const first: { id: number } = useSignal(state[0]);

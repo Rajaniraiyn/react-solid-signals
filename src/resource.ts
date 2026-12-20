@@ -21,19 +21,22 @@ export interface Resource<T> {
 /** Create outside React render. The request, route or app that owns it must dispose it. */
 export function createResource<T>(compute: ComputeFunction<T | undefined, T>): Resource<T> {
   return createRoot(dispose => {
-    const listeners = new Set<() => void>();
-    let resolve!: () => void;
-    const ready = new Promise<void>(done => { resolve = done; });
+    let listeners: Set<() => void> | undefined;
+    let ready: Promise<void> | undefined;
+    let resolve: (() => void) | undefined;
     let state: ResourceState<T> = { status: "pending" };
     let closed = false;
 
+    function dispatch() {
+      if (listeners) for (const notify of listeners) notify();
+    }
+
     function publish(next: ResourceState<T>) {
       if (closed) return;
-      if (state.status === "pending") resolve();
       state = next;
-      untrack(() => {
-        for (const notify of listeners) notify();
-      });
+      resolve?.();
+      resolve = undefined;
+      if (listeners?.size) untrack(dispatch);
     }
 
     const read = createMemo<T>(compute);
@@ -44,25 +47,33 @@ export function createResource<T>(compute: ComputeFunction<T | undefined, T>): R
 
     return {
       read,
-      ready,
+      // Non-suspending consumers never need a promise.
+      get ready() {
+        return ready ??= state.status === "pending"
+          ? new Promise<void>(done => { resolve = done; })
+          : Promise.resolve();
+      },
       getSnapshot: () => state,
       subscribe(notify) {
         if (closed) return () => {};
-        listeners.add(notify);
-        return () => { listeners.delete(notify); };
+        const active = listeners ??= new Set();
+        active.add(notify);
+        return () => { active.delete(notify); };
       },
       dispose() {
         if (closed) return;
         closed = true;
-        if (state.status === "pending") {
+        const pending = state.status === "pending";
+        if (pending) {
           state = { status: "error", error: new Error("Resource disposed") };
-          resolve();
+          resolve?.();
+          resolve = undefined;
         }
         try {
           dispose();
         } finally {
-          for (const notify of listeners) notify();
-          listeners.clear();
+          if (pending) untrack(dispatch);
+          listeners?.clear();
         }
       },
     };

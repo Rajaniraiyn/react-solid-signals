@@ -1,8 +1,7 @@
 "use client";
 
-import * as React from "react";
-import { useSyncExternalStore } from "use-sync-external-store/shim";
-import { useSyncExternalStoreWithSelector } from "use-sync-external-store/shim/with-selector";
+import React, { useSyncExternalStore } from "react";
+import { useSyncExternalStoreWithSelector } from "use-sync-external-store/with-selector";
 import {
   createEffect, createRoot, untrack, type Accessor, type Signal, type Setter,
 } from "@solidjs/signals";
@@ -13,29 +12,45 @@ type Listener = () => void;
 type Subscribe = (notify: Listener) => () => void;
 const subscriptions = new WeakMap<Accessor<unknown>, Subscribe>();
 
-// Create the Solid owner only after React commits. Share it across consumers.
+// No Solid owner or listener collection until the first React commit.
 function subscribeTo(read: Accessor<unknown>): Subscribe {
   const cached = subscriptions.get(read);
   if (cached) return cached;
-  const listeners = new Set<Listener>();
+  let dispatch: Listener | undefined;
+  let shared: Set<Listener> | undefined;
   let dispose: Listener | undefined;
   const subscribe: Subscribe = notify => {
-    listeners.add(notify);
-    if (!dispose) {
+    if (!dispatch) {
+      // A single reader needs no Set or iterator on the update path.
+      dispatch = notify;
       dispose = createRoot(stop => {
-        // React reads the snapshot synchronously inside each listener.
-        // Keep those reads out of Solid's effect and let React surface errors.
-        const notifyReact = () => untrack(() => {
-          for (const listener of listeners) listener();
-        });
-        createEffect(() => { read(); }, { effect: notifyReact, error: notifyReact });
+        // React checks the snapshot on subscribe. Avoid a second initial
+        // notification and keep its snapshot reads outside Solid tracking.
+        const notifyReact = () => { if (dispatch) untrack(dispatch); };
+        createEffect(
+          () => { read(); },
+          { effect: notifyReact, error: notifyReact },
+          { sync: true, defer: true },
+        );
         return stop;
       });
+    } else if (shared) {
+      shared.add(notify);
+    } else {
+      const listeners = new Set([dispatch, notify]);
+      shared = listeners;
+      dispatch = () => { for (const listener of listeners) listener(); };
     }
     return () => {
-      if (listeners.delete(notify) && !listeners.size) {
-        dispose!();
-        dispose = undefined;
+      if (shared) {
+        if (shared.delete(notify) && shared.size === 1) {
+          dispatch = shared.values().next().value;
+          shared = undefined;
+        }
+      } else if (dispatch === notify) {
+        const stop = dispose!;
+        dispose = dispatch = undefined;
+        stop();
       }
     };
   };
@@ -43,14 +58,19 @@ function subscribeTo(read: Accessor<unknown>): Subscribe {
   return subscribe;
 }
 
-/** Read a synchronous Solid signal or memo. Snapshots must be referentially stable. */
+/** Read a synchronous Solid accessor with a stable snapshot. */
 export function useSignalValue<T>(read: Accessor<T>, getServerSnapshot = read): T {
   return useSyncExternalStore(subscribeTo(read), read, getServerSnapshot);
 }
 
-/** Return the current value and Solid's own setter with its batching semantics. */
-export function useSignal<T>([read, write]: Signal<T>, getServerSnapshot?: Accessor<T>): [T, Setter<T>] {
-  return [useSignalValue(read, getServerSnapshot), write];
+/** Pass a Solid tuple for [value, setter], or an accessor for just the value. */
+export function useSignal<T>(source: Signal<T>, getServerSnapshot?: Accessor<T>): [T, Setter<T>];
+export function useSignal<T>(source: Accessor<T>, getServerSnapshot?: Accessor<T>): T;
+export function useSignal<T>(
+  source: Signal<T> | Accessor<T>, getServerSnapshot?: Accessor<T>,
+): T | [T, Setter<T>] {
+  const value = useSignalValue(typeof source === "function" ? source : source[0], getServerSnapshot);
+  return typeof source === "function" ? value : [value, source[1]];
 }
 
 /** Derive a slice without rerendering for unrelated changes to the source. */
@@ -61,21 +81,33 @@ export function useSignalSelector<T, S>(
   return useSyncExternalStoreWithSelector(subscribeTo(read), read, getServerSnapshot, select, equal);
 }
 
-/** Observe the initial pending state, last committed result or error without suspending. */
+/** Observe pending, success or error without suspending. */
 export function useResourceState<T>(
   resource: Resource<T>, getServerSnapshot = resource.getSnapshot,
 ): ResourceState<T> {
   return useSyncExternalStore(resource.subscribe, resource.getSnapshot, getServerSnapshot);
 }
 
-// Avoid a missing named export in React 16–18 bundlers.
-const useReady = Reflect.get(React, "use") as undefined | ((promise: Promise<void>) => void);
+// Access via the default export because React 18 has no named "use" export.
+const use = React.use;
+const suspended = new WeakSet<Resource<unknown>>();
 
-/** Suspend on initial load. Keep Solid's last result during subsequent computations. */
-export function useResource<T>(resource: Resource<T>, getServerSnapshot = resource.getSnapshot): T {
-  // React 19 must see the same promise on retries even after it resolves.
-  if (useReady) useReady(resource.ready);
-  const state = useResourceState(resource, getServerSnapshot);
+/** Suspend on first load or render transferred data until the client catches up. */
+export function useResource<T>(
+  resource: Resource<T>, getServerSnapshot?: () => ResourceState<T>,
+): T {
+  let state = useResourceState(resource, getServerSnapshot);
+  // React 19 must see the same promise on retries. A preloaded resource
+  // must skip use(promise) entirely for synchronous renderToString.
+  if (use && !getServerSnapshot) {
+    if (state.status === "pending") suspended.add(resource);
+    if (suspended.has(resource)) use(resource.ready);
+  }
+  if (state.status === "pending" && getServerSnapshot) {
+    state = getServerSnapshot();
+    // A pending server snapshot cannot settle by itself on an SSR retry.
+    if (state.status === "pending") state = resource.getSnapshot();
+  }
   if (state.status === "pending") throw resource.ready;
   if (state.status === "error") throw state.error;
   return state.value;

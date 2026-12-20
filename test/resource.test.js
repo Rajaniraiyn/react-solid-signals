@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createSignal, onCleanup } from "@solidjs/signals";
-import { Component, createElement as h, Suspense, act } from "react";
+import { Component, createElement as h, Suspense, act, useEffect } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { Window } from "happy-dom";
-import { createResource, useResource } from "react-async-signals";
+import { createResource, useResource } from "@rajaniraiyn/react-solid-signals";
 
 function View({ resource }) {
   return h("strong", null, useResource(resource));
@@ -85,7 +85,8 @@ test("hydrates with a transferred snapshot then reads the live client value", as
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   const { hydrateRoot } = await import("react-dom/client");
   const server = createResource(async () => "server");
-  const client = createResource(async () => "live");
+  const network = Promise.withResolvers();
+  const client = createResource(() => network.promise);
   const element = document.createElement("div");
   const errors = [];
   let root;
@@ -96,7 +97,9 @@ test("hydrates with a transferred snapshot then reads the live client value", as
     const node = element.querySelector("strong");
     assert.equal(node.textContent, "server");
     const initial = JSON.parse(JSON.stringify(server.getSnapshot()));
+    let committed = false;
     function Client() {
+      useEffect(() => { committed = true; }, []);
       return h("strong", null, useResource(client, () => initial));
     }
     await act(async () => {
@@ -107,6 +110,9 @@ test("hydrates with a transferred snapshot then reads the live client value", as
     });
     assert.deepEqual(errors, []);
     assert.equal(element.querySelector("strong"), node);
+    assert.equal(committed, true);
+    assert.equal(node.textContent, "server");
+    await act(async () => { network.resolve("live"); await tick(); });
     assert.equal(node.textContent, "live");
   } finally {
     await act(async () => root?.unmount());
@@ -160,4 +166,32 @@ test("disposal releases pending readers and ignores late results", async () => {
   gate.resolve(10);
   await tick();
   assert.equal(data.getSnapshot(), state);
+});
+
+test("streaming SSR retries a pending transferred snapshot against the live resource", { timeout: 3000 }, async () => {
+  const gate = Promise.withResolvers();
+  const resource = createResource(() => gate.promise);
+  const initial = resource.getSnapshot();
+  function Content() { return useResource(resource, () => initial); }
+  try {
+    const stream = await renderToReadableStream(h(Suspense, { fallback: "waiting" }, h(Content)));
+    gate.resolve("settled");
+    await stream.allReady;
+    assert.match(await new Response(stream).text(), /settled/);
+  } finally {
+    resource.dispose();
+  }
+});
+
+test("preloaded data renders synchronously without a client-rendering fallback", async () => {
+  const { renderToString } = await import("react-dom/server");
+  const data = createResource(async () => "preloaded");
+  try {
+    await data.ready;
+    const html = renderToString(tree(data));
+    assert.match(html, /<strong>preloaded<\/strong>/);
+    assert.doesNotMatch(html, /waiting|<template/);
+  } finally {
+    data.dispose();
+  }
 });
