@@ -1,17 +1,52 @@
 {
-  "name": "react-async-signals-lab",
+  "name": "react-async-signals",
+  "version": "0.1.0",
   "private": true,
+  "description": "React subscriptions and Suspense for Solid's async signals",
   "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/index.js",
+  "react-native": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./resource": {
+      "types": "./dist/resource.d.ts",
+      "default": "./dist/resource.js"
+    }
+  },
   "scripts": {
-    "test": "node --test",
-    "bench": "node bench.js && node bench.js 100"
+    "build": "tsc",
+    "test": "npm run build && node --test test/*.test.js",
+    "bench": "node bench.js && node bench.js 100",
+    "prepack": "npm run build",
+    "test:compat": "sh scripts/install-fixtures.sh",
+    "test:native": "sh scripts/install-fixtures.sh native",
+    "test:types": "tsc --noEmit --target es2020 --module nodenext --skipLibCheck --strict test/types.ts",
+    "bench:react": "npm run build && NODE_ENV=production node react-bench.js"
+  },
+  "peerDependencies": {
+    "@solidjs/signals": "^2.0.6",
+    "react": ">=16.8.0"
   },
   "dependencies": {
+    "use-sync-external-store": "^1.7.0"
+  },
+  "devDependencies": {
     "@preact/signals-core": "1.15.0",
     "@solidjs/signals": "2.0.6",
+    "@types/react": "^19",
+    "@types/use-sync-external-store": "^1",
     "alien-signals": "3.2.1",
     "happy-dom": "21.0.4",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "typescript": "^5.9.3"
   }
 }

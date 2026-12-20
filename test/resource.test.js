@@ -4,7 +4,7 @@ import { createSignal, onCleanup } from "@solidjs/signals";
 import { Component, createElement as h, Suspense, act } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { Window } from "happy-dom";
-import { createResource, useResource } from "./index.js";
+import { createResource, useResource } from "react-async-signals";
 
 function View({ resource }) {
   return h("strong", null, useResource(resource));
@@ -114,4 +114,50 @@ test("hydrates with a transferred snapshot then reads the live client value", as
     server.dispose();
     await window.happyDOM.close();
   }
+});
+
+test("streams async iterables and unsubscribes without disposing the producer", async () => {
+  const gate = Promise.withResolvers();
+  const data = createResource(async function* () {
+    yield 1;
+    await gate.promise;
+    yield 2;
+  });
+  const seen = [];
+  const unsubscribe = data.subscribe(() => seen.push(data.getSnapshot().value));
+  await data.ready;
+  unsubscribe();
+  gate.resolve();
+  await tick();
+  assert.deepEqual(seen, [1]);
+  assert.deepEqual(data.getSnapshot(), { status: "success", value: 2 });
+  data.dispose();
+});
+
+test("refresh uses the original Solid memo and retains the last committed value", async () => {
+  const { refresh } = await import("@solidjs/signals");
+  const gate = Promise.withResolvers();
+  let calls = 0;
+  const data = createResource(async () => ++calls === 1 ? "first" : gate.promise);
+  await data.ready;
+  const initial = data.getSnapshot();
+  const done = refresh(data.read);
+  assert.equal(data.getSnapshot(), initial);
+  gate.resolve("next");
+  await done;
+  assert.deepEqual(data.getSnapshot(), { status: "success", value: "next" });
+  data.dispose();
+});
+
+test("disposal releases pending readers and ignores late results", async () => {
+  const gate = Promise.withResolvers();
+  const data = createResource(() => gate.promise);
+  assert.equal(data.getSnapshot().status, "pending");
+  data.dispose();
+  await data.ready;
+  const state = data.getSnapshot();
+  assert.equal(state.status, "error");
+  gate.resolve(10);
+  await tick();
+  assert.equal(data.getSnapshot(), state);
 });
